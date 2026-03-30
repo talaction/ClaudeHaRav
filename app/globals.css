@@ -2,26 +2,102 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html, body {
+  height: 100%;
+  overflow: hidden;
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #faf6ed;
+  color: #2a1a08;
+  font-family: var(--font-frank), serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
+/* Parchment texture overlay */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 20% 50%, rgba(184,150,46,0.03) 0%, transparent 70%),
+    radial-gradient(ellipse at 80% 50%, rgba(184,150,46,0.03) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #c9b98a; border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: #b8962e; }
+
+textarea { resize: none; }
+textarea:focus { outline: none; }
+
+/* Source text cleanup */
+.source-text b, .source-text strong { font-weight: 700; color: #6b5420; }
+.source-text i, .source-text em { font-style: italic; }
+
+/* Response paragraphs */
+.response-text p { margin-bottom: 0.65rem; }
+.response-text p:last-child { margin-bottom: 0; }
+
+/* Animations */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+@keyframes dot-bounce {
+  0%, 80%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-4px); }
+}
+.animate-fade-up { animation: fadeUp 0.35s ease-out; }
+.animate-pulse-soft { animation: pulse-soft 1.5s ease-in-out infinite; }
+.loading-dot:nth-child(1) { animation: dot-bounce 1.2s infinite 0s; }
+.loading-dot:nth-child(2) { animation: dot-bounce 1.2s infinite 0.15s; }
+.loading-dot:nth-child(3) { animation: dot-bounce 1.2s infinite 0.3s; }
+
+/* Sefer-style decorative frame */
+.sefer-frame {
+  position: relative;
+  border: 1.5px solid #c9b98a;
+  border-radius: 6px;
+  background: #fefcf6;
+}
+.sefer-frame::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid #e2d8bf;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+/* Gold top bar with pattern */
+.gold-bar {
+  background: linear-gradient(90deg, transparent 0%, #c9b98a 15%, #b8962e 50%, #c9b98a 85%, transparent 100%);
+  height: 2px;
+}
+
+/* Ornamental separator */
+.ornament-sep {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ornament-sep::before,
+.ornament-sep::after {
+  content: "";
+  flex: 1;
+  max-width: 60px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #c9b98a);
+}
+.ornament-sep::after {
+  background: linear-gradient(90deg, #c9b98a, transparent);
 }
