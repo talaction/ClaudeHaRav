@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Frank_Ruhl_Libre } from "next/font/google";
+import Providers from "./providers";
 import "./globals.css";
 
 const frankRuhlLibre = Frank_Ruhl_Libre({
@@ -23,7 +24,7 @@ export default function RootLayout({
   return (
     <html lang="he" dir="rtl">
       <body className={`${frankRuhlLibre.variable} font-frank`}>
-        {children}
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

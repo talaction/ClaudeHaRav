@@ -1,7 +1,12 @@
 "use client";
 
 import { useState, useRef, useEffect, KeyboardEvent } from "react";
+import { useSession, signOut } from "next-auth/react";
 import Image from "next/image";
+import AuthModal from "./components/AuthModal";
+
+const FREE_QUESTION_LIMIT = 2;
+const STORAGE_KEY = "claude-harav-question-count";
 
 interface Source {
   ref: string;
@@ -29,10 +34,30 @@ const STEPS = [
 ];
 
 function stripHtml(html: string): string {
-  return html.replace(/<[^>]*>/g, "").trim();
+  return html
+    .replace(/<[^>]*>/g, "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .trim();
+}
+
+function getQuestionCount(): number {
+  if (typeof window === "undefined") return 0;
+  return parseInt(localStorage.getItem(STORAGE_KEY) || "0", 10);
+}
+
+function incrementQuestionCount(): number {
+  const count = getQuestionCount() + 1;
+  localStorage.setItem(STORAGE_KEY, String(count));
+  return count;
 }
 
 export default function Home() {
+  const { data: session } = useSession();
   const [question, setQuestion] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [step, setStep] = useState(0);
@@ -40,20 +65,40 @@ export default function Home() {
   const [response, setResponse] = useState("");
   const [error, setError] = useState("");
   const [hasAsked, setHasAsked] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [questionsUsed, setQuestionsUsed] = useState(0);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { inputRef.current?.focus(); }, []);
   useEffect(() => {
+    setQuestionsUsed(getQuestionCount());
+  }, []);
+  useEffect(() => {
     if (response && scrollRef.current)
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [response]);
 
+  const freeQuestionsLeft = FREE_QUESTION_LIMIT - questionsUsed;
+
   const ask = async (q?: string) => {
     const text = (q || question).trim();
     if (!text || isLoading) return;
+
+    // Gate: if not signed in and limit reached, show auth modal
+    if (!session && questionsUsed >= FREE_QUESTION_LIMIT) {
+      setShowAuthModal(true);
+      return;
+    }
+
     if (q) setQuestion(q);
     setIsLoading(true); setStep(1); setSources([]); setResponse(""); setError(""); setHasAsked(true);
+
+    // Increment count for anonymous users before the request
+    if (!session) {
+      const newCount = incrementQuestionCount();
+      setQuestionsUsed(newCount);
+    }
 
     try {
       const res = await fetch("/api/ask", {
@@ -103,19 +148,37 @@ export default function Home() {
 
   return (
     <main className="h-screen flex flex-col overflow-hidden relative z-10">
+      {/* Auth Modal */}
+      {showAuthModal && <AuthModal onClose={() => setShowAuthModal(false)} />}
+
       {/* Gold bar */}
       <div className="gold-bar shrink-0" />
 
       {/* Header */}
       <header className="text-center pt-3 pb-1 shrink-0">
-        <Image
-          src="/logo.png"
-          alt="קלוד הרב"
-          width={180}
-          height={120}
-          className="mx-auto"
-          priority
-        />
+        <div className="relative inline-block">
+          <Image
+            src="/logo.png"
+            alt="קלוד הרב"
+            width={180}
+            height={120}
+            className="mx-auto"
+            priority
+          />
+          {/* User badge */}
+          {session && (
+            <button
+              onClick={() => signOut()}
+              className="absolute top-0 left-0 -translate-x-full mr-2 flex items-center gap-1.5 bg-page-inner border border-frame-light rounded-full px-3 py-1 text-[11px] text-sepia-muted hover:border-gold-pale hover:text-sepia transition-all whitespace-nowrap"
+              title="התנתק"
+            >
+              <span className="w-5 h-5 rounded-full bg-gold/20 flex items-center justify-center text-gold-dark text-[10px] font-bold">
+                {session.user?.name?.[0] || "?"}
+              </span>
+              <span>{session.user?.name?.split(" ")[0]}</span>
+            </button>
+          )}
+        </div>
       </header>
 
       {/* Input bar */}
@@ -150,6 +213,15 @@ export default function Home() {
             </button>
           )}
         </div>
+
+        {/* Free questions remaining indicator */}
+        {!session && !isLoading && freeQuestionsLeft > 0 && freeQuestionsLeft < FREE_QUESTION_LIMIT && (
+          <p className="text-center text-sepia-faint text-[11px] mt-1.5">
+            {freeQuestionsLeft === 1
+              ? "נותרה לך שאלה חינם אחת"
+              : `נותרו לך ${freeQuestionsLeft} שאלות חינם`}
+          </p>
+        )}
 
         {/* Pipeline */}
         {isLoading && (
@@ -272,7 +344,7 @@ export default function Home() {
 
             {/* Decorative bottom */}
             <div className="ornament-sep justify-center mt-8">
-              <span className="text-sepia-faint text-[10px]">✦</span>
+              <span className="text-sepia-faint text-[10px]">&#10070;</span>
             </div>
           </div>
         )}
